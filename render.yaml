@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: rust-sentinel-api
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node backend/api-server.js
+    envVars:
+      - key: RS_WEB_BASE_URL
+        value: https://your-netlify-site.netlify.app
+      - key: RS_API_BASE_URL
+        value: https://your-render-api.onrender.com

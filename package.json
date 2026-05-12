@@ -1,0 +1,10 @@
+{
+  "name": "rust-sentinel",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "web": "node server.js",
+    "api": "node backend/api-server.js",
+    "check": "node --check app.js && node --check server.js && node --check backend/api-server.js"
+  }
+}

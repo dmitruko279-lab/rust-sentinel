@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rust Sentinel Admin</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <section class="auth-screen" id="authScreen">
+      <div class="auth-copy">
+        <p class="eyebrow">Rust Sentinel</p>
+        <h1>Кабінет для власників Rust-серверів</h1>
+        <p>
+          Авторизуйтесь через Steam, прив'яжіть сервер через унікальну RCON-команду
+          і відкрийте live-керування гравцями, чатом, репортами, банами та мутами.
+        </p>
+      </div>
+      <div class="auth-card">
+        <label>
+          SteamID для демо-входу
+          <input id="loginSteamInput" value="76561198000000001" />
+        </label>
+        <div class="demo-logins">
+          <button type="button" data-demo-steam="76561198000000001">Owner</button>
+          <button type="button" data-demo-steam="76561198000000002">Chat mod</button>
+          <button type="button" data-demo-steam="76561198000000003">Admin</button>
+        </div>
+        <button class="steam-button" id="realSteamLogin">Увійти через Steam</button>
+        <button class="ghost-button wide" id="steamLogin">Dev login без Steam</button>
+      </div>
+    </section>
+
+    <section class="app-shell hidden" id="appShell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">RS</div>
+          <div>
+            <strong>Rust Sentinel</strong>
+            <span id="accountName">Steam admin</span>
+          </div>
+        </div>
+
+        <button class="ghost-button wide" id="switchAccountButton">Змінити акаунт</button>
+
+        <button class="primary-button wide" id="addServerButton">Додати сервер</button>
+
+        <div class="server-list" id="serverList"></div>
+
+        <nav class="nav">
+          <button class="nav-item active" data-view="setup">Підключення</button>
+          <button class="nav-item" data-view="overview">Огляд</button>
+          <button class="nav-item" data-view="players">Гравці</button>
+          <button class="nav-item" data-view="chat">Глобальний чат</button>
+          <button class="nav-item" data-view="reports">Репорти</button>
+          <button class="nav-item" data-view="punishments">Бани та мути</button>
+          <button class="nav-item" data-view="staff">Співробітники</button>
+        </nav>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="serverState">Сервер не прив'язаний</p>
+            <h1 id="serverTitle">Додайте перший сервер</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="ghost-button" id="editServerButton">Редагувати</button>
+            <button class="danger-button" id="deleteServerButton">Видалити</button>
+            <button class="ghost-button" id="copyBindCommand">Копіювати RCON</button>
+            <button class="primary-button" id="downloadPlugin">Завантажити плагін</button>
+          </div>
+        </header>
+
+        <section class="view active" id="setup">
+          <section class="panel setup-panel">
+            <div>
+              <p class="eyebrow">Onboarding</p>
+              <h2>Прив'язка Rust-сервера</h2>
+              <p>
+                Після створення сервера сайт генерує окремий secure token. Плагін активується
+                тільки RCON-командою цього сервера, тому чужий сервер не зможе підключитись
+                до вашої панелі.
+              </p>
+            </div>
+            <div class="setup-steps">
+              <article>
+                <strong>1. Створіть сервер</strong>
+                <span>Назва обов'язкова, картинка опціональна.</span>
+              </article>
+              <article>
+                <strong>2. Завантажте плагін</strong>
+                <span>Встановіть його в Oxide/uMod plugins.</span>
+              </article>
+              <article>
+                <strong>3. Виконайте RCON-команду</strong>
+                <code id="bindCommand">serverlink.bind очікує сервер</code>
+              </article>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="overview">
+          <div class="metrics-grid">
+            <article class="metric">
+              <span>Онлайн</span>
+              <strong id="onlineMetric">0</strong>
+              <small>активні гравці</small>
+            </article>
+            <article class="metric">
+              <span>Сесії</span>
+              <strong id="sessionsMetric">0</strong>
+              <small>йдуть зараз</small>
+            </article>
+            <article class="metric danger">
+              <span>Відкриті репорти</span>
+              <strong id="reportsMetric">0</strong>
+              <small>потребують модератора</small>
+            </article>
+            <article class="metric">
+              <span>Активні покарання</span>
+              <strong id="punishmentsMetric">0</strong>
+              <small>бани та мути</small>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="players">
+          <section class="panel full">
+            <div class="panel-head">
+              <h2>Гравці сервера</h2>
+              <input id="playerSearch" type="search" placeholder="Пошук по ніку, SteamID, IP або країні" />
+            </div>
+            <div class="players-table" id="playersTable"></div>
+          </section>
+        </section>
+
+        <section class="view" id="chat">
+          <section class="panel chat-panel full">
+            <div class="panel-head">
+              <h2>Глобальний чат сервера</h2>
+              <span>тільки global</span>
+            </div>
+            <div class="chat-feed" id="chatFeed"></div>
+            <form class="chat-form" id="chatForm">
+              <input id="chatInput" autocomplete="off" placeholder="Написати від імені сервера..." />
+              <button class="primary-button" type="submit">Надіслати</button>
+            </form>
+          </section>
+        </section>
+
+        <section class="view" id="reports">
+          <section class="panel full">
+            <div class="panel-head">
+              <h2>Репорти</h2>
+              <span id="reportsCount"></span>
+            </div>
+            <div class="reports-list" id="reportsList"></div>
+          </section>
+        </section>
+
+        <section class="view" id="punishments">
+          <section class="panel full">
+            <div class="panel-head">
+              <h2>Забанені та замучені</h2>
+              <span id="punishmentsCount"></span>
+            </div>
+            <div class="punishments-list" id="punishmentsList"></div>
+          </section>
+        </section>
+
+        <section class="view" id="staff">
+          <section class="panel full">
+            <div class="panel-head">
+              <h2>Співробітники сервера</h2>
+              <button class="primary-button" id="addStaffButton">Додати співробітника</button>
+            </div>
+            <div class="staff-list" id="staffList"></div>
+          </section>
+        </section>
+      </main>
+    </section>
+
+    <div class="modal-backdrop hidden" id="serverModal">
+      <form class="modal" id="serverForm">
+        <div class="modal-head">
+          <h2 id="serverModalTitle">Додати сервер</h2>
+          <button class="icon-button" type="button" data-close-modal="serverModal">×</button>
+        </div>
+        <label>
+          Назва сервера
+          <input id="serverNameInput" required placeholder="EU Main x2" />
+        </label>
+        <label>
+          Картинка сервера
+          <input id="serverImageInput" placeholder="https://example.com/server.jpg" />
+        </label>
+        <button class="primary-button" id="serverSubmitButton" type="submit">Створити сервер</button>
+      </form>
+    </div>
+
+    <div class="modal-backdrop hidden" id="staffModal">
+      <form class="modal" id="staffForm">
+        <div class="modal-head">
+          <h2 id="staffModalTitle">Додати співробітника</h2>
+          <button class="icon-button" type="button" data-close-modal="staffModal">×</button>
+        </div>
+        <label>
+          SteamID співробітника
+          <input id="staffSteamInput" required placeholder="76561198..." />
+        </label>
+        <label>
+          Роль
+          <select id="staffRoleInput">
+            <option value="chat_moderator">Модератор чату</option>
+            <option value="admin">Адміністратор</option>
+          </select>
+        </label>
+        <button class="primary-button" type="submit">Зберегти</button>
+      </form>
+    </div>
+
+    <div class="modal-backdrop hidden" id="playerModal">
+      <section class="modal player-modal">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Профіль гравця</p>
+            <h2 id="playerModalName">Гравець</h2>
+            <span id="playerModalMeta"></span>
+          </div>
+          <button class="icon-button" type="button" data-close-modal="playerModal">×</button>
+        </div>
+        <div class="profile-grid">
+          <div class="radial-card">
+            <div class="radial-chart" id="hitRadial"></div>
+            <div>
+              <strong id="totalKd">0.00 K/D</strong>
+              <span>Head / Body / Limbs</span>
+            </div>
+          </div>
+          <div class="profile-stats" id="profileStats"></div>
+        </div>
+        <div class="team-box">
+          <h3>Команда</h3>
+          <div id="teamMembers"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="danger-button" data-player-action="ban">Ban</button>
+          <button class="ghost-button" data-player-action="mute">Mute</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop hidden" id="punishModal">
+      <form class="modal" id="punishForm">
+        <div class="modal-head">
+          <h2 id="punishTitle">Покарання</h2>
+          <button class="icon-button" type="button" data-close-modal="punishModal">×</button>
+        </div>
+        <label>
+          Причина
+          <select id="punishReasonPreset">
+            <option>Cheat suspicion</option>
+            <option>Toxic chat</option>
+            <option>Racism / hate speech</option>
+            <option>Teaming limit abuse</option>
+            <option value="custom">Вписати свою причину</option>
+          </select>
+        </label>
+        <label>
+          Своя причина
+          <textarea id="punishReasonCustom" rows="3" placeholder="Опишіть причину..."></textarea>
+        </label>
+        <label>
+          Час дії
+          <select id="punishDuration">
+            <option value="10m">10 хвилин</option>
+            <option value="1h">1 година</option>
+            <option value="1d">1 день</option>
+            <option value="7d">7 днів</option>
+            <option value="permanent">Назавжди</option>
+          </select>
+        </label>
+        <button class="primary-button" type="submit">Підтвердити</button>
+      </form>
+    </div>
+
+    <div class="modal-backdrop hidden" id="chatActionModal">
+      <section class="modal">
+        <div class="modal-head">
+          <h2 id="chatActionTitle">Повідомлення</h2>
+          <button class="icon-button" type="button" data-close-modal="chatActionModal">×</button>
+        </div>
+        <p id="chatActionMessage"></p>
+        <div class="chat-reply">
+          <input id="privateReplyInput" placeholder="Приватна відповідь гравцю..." />
+          <button class="primary-button" id="sendPrivateReply">Відповісти</button>
+        </div>
+        <div class="modal-actions">
+          <button class="ghost-button" data-chat-action="mute">Mute</button>
+          <button class="danger-button" data-chat-action="ban">Ban</button>
+        </div>
+      </section>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
